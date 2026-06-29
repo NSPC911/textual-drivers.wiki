@@ -47,16 +47,18 @@ MyApp().run(driver_class=Driver)
 
 ## Using the mixin in your own driver
 
-If you already have a driver subclass, mix in `CustomDriverMixin` **before** the base driver:
+If you already have a driver subclass, mix in your preferred things **before** the base driver:
 
 ```python
-from textual_drivers._mixin import CustomDriverMixin
+from textual_drivers._mixin import LockStdinMixin, EventHandlerMixin
 from textual.drivers.linux_driver import LinuxDriver
 
 
-class MyDriver(CustomDriverMixin, LinuxDriver):
+class MyDriver(LockStdinMixin, EventHandlerMixin, LinuxDriver):
     ...
 ```
+
+Use this approach if your driver already handles platform-specific logic but needs event hooks or stdin locking features.
 
 The mixin must appear before the driver class in the MRO so that `__init__` chains correctly via `super()`. You must also call `self._stdin_pause_point()` at the start of your input-thread loop for [`lock_stdin`](lock-stdin) to work.
 
