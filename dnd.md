@@ -41,10 +41,6 @@ class DragOutFinished:
     # True if the drag was cancelled, False if it completed successfully
 ```
 
-### Internal (do not handle directly)
-
-`DNDDragIn`, `DNDDragOut` and `DNDDropData` are used internally by `DNDApp` and should not be handled in subclasses.
-
 ## Reactive attributes
 
 | Attribute         | Type   | Description                                                                         |
@@ -82,12 +78,28 @@ class DNDApp(DrivenApp):
         self, pos: Offset
     ) -> DNDDragOutOperation | None:
         """Return DNDDragOutOperation to start a drag-out, or None to cancel."""
-        ...
+        return DNDDragOutOperation(
+            uris=["<list of file URIs>"],
+            op="copy|move|either",
+            popup_text="<text to show in preview>",
+            popup_size=int                  # larger gives a smaller popup
+        )
 
     async def dnd_drag_in_operation(self, event: DNDDragIn) -> DNDDragInOperation | bool:
         """Return DNDDragInOperation to customize the drag-in, or bool for simple accept/reject."""
-        ...
+        return DNDDragInOperation(
+            accepted=bool,                  # explicitly state whether to accept or reject the drag-in
+            op="copy|move|either",
+            mimes=["<list of MIME types>"]  # list of MIME types to accept
+        )
+        # alternatively, just return True to accept the drag-in with default settings, or False to reject it
 ```
+
+### Operations
+
+`DNDDragOutOperation.op` accepts `"copy"`, `"move"` or `"either"`. Prefer `"either"` — it lets the drop target pick, so both copy-only and move-only targets can accept the drag.
+
+`DNDDragInOperation.op` also accepts all three, but the kitty protocol requires a concrete operation in the hover reply: `"either"` resolves to whichever operation the drag source offers (preferring copy). If the source only offers `"move"` and you reply `"copy"` (or vice versa), the drop is refused — check `event.op` if you need to reject incompatible drags yourself.
 
 ## Requesting data
 
@@ -107,7 +119,7 @@ async def on_drop(self, event: Drop) -> None:
 
 ### Multiple MIMEs (explicit close)
 
-If you need multiple data formats, you must include `close=False` in `request_data` to keep the session open across multiple requests, and call `close_dnd()` when you're truly done:
+If you need multiple data formats, you must include `close=False` in `request_data` to keep the session open across multiple requests, and call `close_dnd()` when you're truly done. `close_dnd` reports the concluded operation back to the drag source (defaulting to the drop's operation, so a `"move"` drop tells the source to remove the originals); pass `"cancel"` to abort:
 
 ```python
 @work
