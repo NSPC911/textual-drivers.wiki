@@ -102,3 +102,12 @@ def on_mount(self) -> None:
 def _on_raw_stdin(self, data: str) -> None:
     self.query_one("#log", Log).write_line(f"raw: {data!r}")
 ```
+
+## unregistering the event handler
+
+```py
+self._driver.unregister_event_handler(pattern, event_constructor)
+```
+
+Keep in mind, you must provide the same pattern and event constructor that you used to register the event handler.
+This means if you passed in a function, you must pass in the same function, even if it is a lambda.
